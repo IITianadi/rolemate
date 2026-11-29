@@ -102,6 +102,9 @@ function checklist(me, jobs, go) {
 export async function trackingView(me, go) {
   // #/tracking/add (from the extension on an unsupported site): open the paste panel.
   if (location.hash === '#/tracking/add') { wantAdd = true; history.replaceState(null, '', '#/tracking'); }
+  // #/tracking/newest (from the extension right after a capture): show the newest job first.
+  const wantNewest = location.hash === '#/tracking/newest';
+  if (wantNewest) history.replaceState(null, '', '#/tracking');
   const { jobs, statuses } = await api('/api/jobs');
   const host = h('div');
   const credits = me.quota?.remaining;
@@ -127,11 +130,12 @@ export async function trackingView(me, go) {
   const talking = n('screening') + n('interview');
   const weekAgo = Date.now() - 7 * 864e5;
   const appliedWeek = jobs.filter((j) => j.status !== 'saved' && j.appliedAt && (parseTs(j.appliedAt)?.getTime() || 0) > weekAgo).length;
-  let q = '', stage = 'all', sort = 'action';
+  let q = '', stage = 'all', sort = wantNewest ? 'new' : 'action';
   const body = h('div'), pipe = h('div', { class: 'dpipe', role: 'group', 'aria-label': 'Filter by stage' });
   const search = h('input', { type: 'search', placeholder: 'Search role or company', 'aria-label': 'Search jobs', oninput: (e) => { q = e.target.value.toLowerCase(); draw(); } });
   const sorter = h('select', { 'aria-label': 'Sort jobs', onchange: (e) => { sort = e.target.value; draw(); } },
     h('option', { value: 'action' }, 'Action needed'), h('option', { value: 'fit' }, 'Highest fit'), h('option', { value: 'new' }, 'Newest'));
+  sorter.value = sort;
   const score = (j) => j.match?.score ?? -1;
   const rank = (j) => (j.status === 'interview' || j.status === 'offer' ? 0 : j.status === 'screening' ? 1 : j.status === 'saved' ? (score(j) >= 75 ? 2 : 3) : j.status === 'applied' ? 4 : 5);
   const visible = () => jobs.filter((j) => (stage === 'all' || j.status === stage) && (!q || `${j.title} ${j.company}`.toLowerCase().includes(q)))

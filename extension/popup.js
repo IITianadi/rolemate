@@ -1,5 +1,5 @@
 // Rolemate popup. Capture runs only when the user clicks: the job page is read from the active tab (activeTab
-// permission) and sent to the user's own Rolemate account. Only job posts on supported sites (sites.js) are captured.
+// permission) and sent to the user's own Rolemate account. Rolemate captures any page that is one job post: listed sites (sites.js) by address, every other site by what the page says.
 'use strict';
 
 const SERVER = 'https://app.rolemate.in';
@@ -32,10 +32,11 @@ function show(...nodes) {
     el('header', {}, LOGO()),
     el('main', {}, ...nodes));
 }
+let justCaptured = false; // after a capture, "Open dashboard" shows the newest job first
 const footer = async () => {
   const { email } = await store.get();
   return el('footer', {},
-    el('button', { class: 'link', onclick: () => openTab('/#/tracking') }, 'Open dashboard'),
+    el('button', { class: 'link', onclick: () => openTab(justCaptured ? '/#/tracking/newest' : '/#/tracking') }, 'Open dashboard'),
     el('span', { class: 'muted' }, credits != null ? `${credits} credit${credits === 1 ? '' : 's'} left` : ''),
     email && el('button', { class: 'link', title: email, onclick: () => signIn('', true) }, 'Account'));
 };
@@ -210,7 +211,7 @@ function extractPage() {
 
 // ---------- Screens
 
-const sitesList = () => el('details', { class: 'sites' }, el('summary', {}, `See all ${SITES.length} supported sites`),
+const sitesList = () => el('details', { class: 'sites' }, el('summary', {}, `Sites Rolemate knows best (${SITES.length}), though any job page works`),
   el('p', {}, SITES.map((s) => s.name).join(', ') + '.'));
 
 // Has this account already saved the job in the active tab? Matches on the URL (ignoring #fragments and tracking
@@ -247,17 +248,47 @@ const fillModule = (tab, site) => el('section', { class: 'ready mod' },
   site && el('button', { class: 'link', onclick: () => capture(tab, site) }, 'Capture this job instead'),
   el('p', { class: 'hint' }, 'It never uploads files and never presses Apply.'));
 
+// Is this page one job post? Used for sites that are not on the list, and for pages on listed sites whose address doesn't say
+// "job". Structured data (JobPosting) or selected text settles it; otherwise the page must read like a job description.
+const JOB_CUES = [/responsibilit/i, /requirement|qualification|must[- ]have|what we(?:'|’)re looking for|who you are/i, /(?:about|summary of) the (?:role|job|position|team)|job description|role overview|position summary/i, /what you(?:'|’)?(?:ll| will) (?:do|be doing)|key duties|your role/i, /\bskills?\b/i, /years? of experience|\d\+? ?(?:-|to) ?\d+ years/i, /full[- ]time|part[- ]time|contract|internship|employment type|work(?:ing)? (?:mode|location)|hybrid|remote/i, /salary|ctc|lpa|compensation|benefits/i, /apply (?:now|for this)|submit (?:your )?application|easy apply/i];
+const JOB_URL = /\b(jobs?|careers?|openings?|positions?|vacanc|requisition|opportunit|apply)\b/i;
+function looksLikeJob(page, url = '') {
+  if (!page) return false;
+  if (page.isJobPosting || page.selection) return true;
+  const t = String(page.text || '');
+  if (t.length < 400) return false;
+  const cues = JOB_CUES.filter((r) => r.test(t)).length;
+  return cues >= 4 || (cues >= 3 && JOB_URL.test(url));
+}
+// Reads the page (all frames) the same way capture does; null when Chrome won't let us.
+async function readPage(tab) {
+  try {
+    let runs;
+    try { runs = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: extractPage }); }
+    catch { runs = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: extractPage }); }
+    const pages = runs.map((r) => r && r.result).filter(Boolean);
+    return pages.find((x) => x.isJobPosting) || pages.sort((a, b) => b.text.length - a.text.length)[0] || null;
+  } catch { return null; }
+}
+const hostName = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return 'this site'; } };
+
 async function home() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const f = await footer();
   if (!tab || !/^https?:/.test(tab.url || '')) {
     return show(message('info', 'Open a job post first', 'Go to LinkedIn, Naukri or another job site, open a job, then click Rolemate.'), sitesList(), f);
   }
-  const site = findSite(tab.url);
+  let site = findSite(tab.url);
   if (await formOnPage(tab)) return show(fillModule(tab, site), f);
-  if (!site) {
-    return show(message('stop', 'This site isn’t supported yet', `Rolemate captures jobs from ${SITES.length} job sites and career pages, like LinkedIn, Naukri and Indeed.`,
-      el('button', { class: 'btn', onclick: () => openTab('/#/tracking/add') }, 'Paste the job in Rolemate instead')), sitesList(), f);
+  // A site we don't know, or a page on a known site that isn't a job address: read the page and decide by what is on it.
+  if (!site || !site.isJobUrl) {
+    const pg = await readPage(tab);
+    if (looksLikeJob(pg, tab.url)) site = { ...(site || { name: hostName(tab.url) }), isJobUrl: true, detected: true };
+    else if (!site) {
+      return show(message('info', 'No job found on this page', 'Rolemate looks at the page for a job description. Open a single job post, with its full description visible, then click Rolemate again.',
+        el('p', { class: 'hint' }, 'You can also select the job’s text on the page first, or paste it in Rolemate.'),
+        el('button', { class: 'btn', onclick: () => openTab('/#/tracking/add') }, 'Paste the job in Rolemate instead')), f);
+    }
   }
   const seen = site.isJobUrl ? await savedJobFor(tab.url) : null;
   const title = String(tab.title || '').replace(/\s*[|–-]\s*(LinkedIn|Naukri\.com|Indeed\.com|Glassdoor|foundit).*$/i, '').trim();
@@ -317,7 +348,7 @@ async function capture(tab, site) {
   } catch {
     return show(message('stop', 'Can’t read this page', 'Chrome doesn’t let extensions read this page. Reload it and try again.', tryAgain()), await footer());
   }
-  if (!page || !(site.isJobUrl || page.isJobPosting || page.selection)) {
+  if (!page || !(site.isJobUrl || looksLikeJob(page, page.url || tab.url))) {
     return show(message('info', 'Open a single job post', `This ${site.name} page isn’t one job. Click a job so its full description is open, then click Rolemate again.`,
       el('p', { class: 'hint' }, 'Tip: you can also select the job’s text on the page, then capture.'), tryAgain()), await footer());
   }
@@ -350,6 +381,7 @@ function fitMeter(score) {
 }
 
 async function result({ job, resumeId, quotaExceeded, quota, existing }) {
+  justCaptured = true;
   if (quota && quota.remaining != null) credits = quota.remaining;
   const m = job.match || {};
   const missing = m.missingMust || []; const have = (m.matchedMust || []).length; const req = have + missing.length;

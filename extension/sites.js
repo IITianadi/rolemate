@@ -1,5 +1,7 @@
 // Job sites Rolemate captures from: the 50 most used by job seekers in India.
 // hosts: the site's address (sub-domains included). job: how a single job post's address looks on that site.
+// Any other site works too: when the page isn't on this list, Rolemate reads the page and captures it if it is a job post
+// (see looksLikeJob in popup.js). This list only makes known sites faster and more exact.
 // A page that doesn't match `job` is still accepted when it publishes a JobPosting (structured data) or the user has
 // selected the job text, because some sites show one job without a distinct address.
 'use strict';
@@ -13,7 +15,7 @@ const SITES = [
   { name: 'Glassdoor', hosts: ['glassdoor.co.in', 'glassdoor.com'], job: /job-listing|[?&]jl=|JV_/ },
   { name: 'Instahyre', hosts: ['instahyre.com'], job: /\/job-/ },
   { name: 'Cutshort', hosts: ['cutshort.io'], job: /\/job\// },
-  { name: 'Wellfound', hosts: ['wellfound.com', 'angel.co'], job: /\/jobs\/\d|\/l\/|[?&]job_listing_id=/ },
+  { name: 'Wellfound', hosts: ['wellfound.com', 'angel.co'], job: /\/jobs\/\d|\/l\/|[?&]job_listing_(id|slug)=\d/ },
   { name: 'IIMJobs', hosts: ['iimjobs.com'], job: /\/j\// },
   { name: 'Hirist', hosts: ['hirist.tech', 'hirist.com'], job: /\/j\// },
   { name: 'Shine', hosts: ['shine.com'], job: /\/jobs\/[^/]+\/[^/]+\/\d+|\/job-detail/ },
@@ -47,7 +49,7 @@ const SITES = [
   { name: 'Breezy HR', hosts: ['breezy.hr'], job: /\/p\// },
   { name: 'Jobvite', hosts: ['jobvite.com'], job: /\/job\// },
   { name: 'iCIMS', hosts: ['icims.com'], job: /\/jobs\/\d+/ },
-  { name: 'SAP SuccessFactors', hosts: ['successfactors.com', 'successfactors.eu', 'jobs.sap.com'], job: /\/job\/|career_job_req_id|jobReqId/i },
+  { name: 'SAP SuccessFactors', hosts: ['successfactors.com', 'successfactors.eu', 'sapsf.com', 'sapsf.eu', 'jobs.sap.com'], job: /\/job\/|career_job_req_id|jobReqId/i },
   { name: 'Oracle Recruiting', hosts: ['oraclecloud.com', 'taleo.net'], job: /\/job\/\d+|jobdetail/i },
   { name: 'Teamtailor', hosts: ['teamtailor.com'], job: /\/jobs\/\d+/ },
   { name: 'Personio', hosts: ['personio.de', 'personio.com'], job: /\/job\/\d+/ },

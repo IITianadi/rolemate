@@ -54,6 +54,12 @@ section { border-top: 1px solid var(--line); padding-block: clamp(52px, 8vw, 104
 details { border-bottom: 1px solid var(--line); } details:first-of-type { border-top: 2px solid var(--ink); } summary { cursor: pointer; list-style: none; position: relative; font-weight: 900; font-size: clamp(1.2rem, 2.2vw, 1.5rem); padding: 22px 44px 22px 0; } summary::-webkit-details-marker { display: none; } summary::after { content: "+"; position: absolute; right: 4px; top: 50%; transform: translateY(-52%); font-size: 1.9rem; line-height: 1; color: var(--red); } details[open] summary::after { content: "\2212"; } details p { padding: 0 0 24px; max-width: 62ch; color: var(--ink2); }
 .faq { max-width: 860px; } .final { text-align: left; } .final h2 { font-size: clamp(2.6rem, 7vw, 5.6rem); max-width: 11em; } .final .row { margin-top: 28px; }
 footer { border-top: 2px solid var(--ink); padding: 32px 0 calc(32px + env(safe-area-inset-bottom, 0px)); } footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 30px; align-items: center; color: var(--muted); font-size: 16px; } footer .f { display: flex; gap: 22px; margin-left: auto; } footer a { text-decoration: none; color: var(--ink); font-weight: 700; } footer a:hover { color: var(--red); text-decoration: underline; }
+.af { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.af ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: af; } .af li { counter-increment: af; display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; } .af li::before { content: counter(af); background: var(--ink); color: #fff; font-weight: 900; display: grid; place-items: center; height: 44px; } .af li b { display: block; font-size: 1.2rem; font-weight: 900; line-height: 1.25; } .af li span { color: var(--ink2); }
+.panel .grp { margin-top: 12px; } .panel .grp .gh { display: inline-block; margin: 0 0 6px; padding: 2px 10px; color: #fff; font-size: 14px; font-weight: 900; } .panel .grp.r .gh { background: var(--red); } .panel .grp.y .gh { background: #111; } .panel .grp.a .gh { background: #565e68; }
+.panel .row2 { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-weight: 700; } .panel .row2 small { color: var(--muted); font-weight: 500; text-align: right; }
+.panel .done { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line-strong); background: var(--sunken); font-weight: 700; }
+@media (max-width: 980px) { .af { grid-template-columns: 1fr; } }
 @media (max-width: 980px) { .hero { grid-template-columns: 1fr; } .g3, .g4 { grid-template-columns: 1fr 1fr; } .shots { grid-template-columns: 1fr; } nav.top .links { display: none; } nav.top .btn { margin-left: auto; } }
 @media (max-width: 640px) { body { font-size: 16px; } .g2, .g3, .g4, .pledges { grid-template-columns: 1fr; } .btn.lg { width: 100%; } .row { width: 100%; } footer .f { margin-left: 0; } nav.top .wrap { gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -96,7 +102,7 @@ footer { border-top: 2px solid var(--ink); padding: 32px 0 calc(32px + env(safe-
 <body>
 <nav class="top" aria-label="Main"><div class="wrap">
   <a class="logo" href="#top" aria-label="Rolemate home"><svg viewBox="0 0 230 56" width="140" height="34" role="img" aria-label="Rolemate"><rect class="rm-ink" x="0" y="4" width="22" height="48" fill="#111"/><rect class="rm-red" x="26" y="4" width="22" height="22" fill="#d0021b"/><rect class="rm-box" pathLength="1" x="27.5" y="31.5" width="19" height="19" fill="none" stroke="#111" stroke-width="3"/><g class="rm-name"><text x="62" y="40" textLength="164" lengthAdjust="spacingAndGlyphs" font-family="'Noto Sans JP','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="32" fill="#111">Rolemate</text></g></svg></a>
-  <div class="links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+  <div class="links"><a href="#how">How it works</a><a href="#autofill">Autofill</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
   <a class="btn primary sm" href="https://app.rolemate.in">Start free</a>
 </div></nav>
 
@@ -104,7 +110,7 @@ footer { border-top: 2px solid var(--ink); padding: 32px 0 calc(32px + env(safe-
 <div class="wrap hero">
   <div class="copy">
     <h1>Apply with a resume that fits every&nbsp;job.</h1>
-    <p class="lead">Capture a job and Rolemate measures it against your resume, shows what is missing, and cuts a tailored copy in your own layout, with interview prep for that company. You press apply yourself.</p>
+    <p class="lead">Capture a job and Rolemate measures it against your resume, shows what is missing, cuts a tailored copy in your own layout, fills in the company's application form for you to review, and prepares you for the interview. You press apply yourself.</p>
     <div class="row"><a class="btn primary lg" href="https://app.rolemate.in">Start free with 25 credits</a><a class="btn lg" href="#how">See how it works</a></div>
     <p class="note"><b>25 free credits</b> on signup. No card needed. The Chrome extension is not on the Chrome Web Store yet: until then, paste a job description into the dashboard.</p>
   </div>
@@ -130,6 +136,25 @@ footer { border-top: 2px solid var(--ink); padding: 32px 0 calc(32px + env(safe-
   </div>
 </div></section>
 
+<section id="autofill" aria-labelledby="af-h"><div class="wrap">
+  <div class="head"><h2 id="af-h">Open the form. One click. Review only what needs you.</h2><p>Autofill is part of every job you save. When you reach that job's application form, the Rolemate extension fills the whole form in one go and shows you what is left.</p></div>
+  <div class="af">
+    <div class="mod"><span class="tab">How autofill works</span>
+      <ol>
+        <li><span><b>Save the job first</b>Capturing it makes your tailored resume and unlocks autofill for that job's own application form.</span></li>
+        <li><span><b>Click "Fill the form"</b>Your details go in from your profile and resume. Open questions get a draft answer, using the most reasonable assumption from your background.</span></li>
+        <li><span><b>Check what is flagged</b>The side panel lists only what needs you. Assumed answers are marked to check, and filled fields stay folded away.</span></li>
+        <li><span><b>Attach your resume and apply</b>Rolemate never uploads a file and never presses Apply, Submit or Next. That part is yours.</span></li>
+      </ol></div>
+    <div class="mod ink panel" role="group" aria-label="A sample of the autofill side panel: 14 fields filled, two to check, one needing you and a resume to attach."><span class="tab">Side panel</span>
+      <div class="done">14 fields filled. 4 need a look.</div>
+      <div class="grp r"><b class="gh">Needs you</b><div class="row2"><span>Gender</span><small>Sensitive: always yours to answer</small></div><div class="row2"><span>I agree to the privacy policy</span><small>Tick this yourself</small></div></div>
+      <div class="grp y"><b class="gh">Check these</b><div class="row2"><span>Why do you want this role?</span><small>Draft from your resume</small></div><div class="row2"><span>Years of experience with Tableau</span><small>Assumed: 2</small></div></div>
+      <div class="grp a"><b class="gh">Attach</b><div class="row2"><span>Resume</span><small>Acme-Senior-Backend-Engineer.pdf</small></div></div>
+      <p class="sample" style="margin-top:12px">Illustration of the side panel, with sample data.</p></div>
+  </div>
+</div></section>
+
 <section id="features" aria-labelledby="feat-h"><div class="wrap">
   <div class="head"><h2 id="feat-h">Everything you need. Nothing you don't.</h2></div>
   <div class="g2">
@@ -138,8 +163,8 @@ footer { border-top: 2px solid var(--ink); padding: 32px 0 calc(32px + env(safe-
       <div class="chips"><span class="chip bad">Missing: SQL</span><span class="chip bad">Missing: Roadmapping</span></div></div>
     <div class="mod"><span class="tab">Tailored resume</span><h3>Your resume, rearranged for this job.</h3><p>It keeps your layout, moves your most relevant bullets up and highlights your numbers. A skill is added only after you confirm you have it.</p>
       <div class="resume"><b>Priya Nair, Product Manager</b><div class="bl hi">Grew paid conversion by <em>40%</em> with 12 pricing experiments</div><div class="bl hi">Owned a <em>$2M</em> product budget across three squads</div><div class="bl">Designed onboarding checklist for new hires</div></div></div>
-    <div class="mod"><span class="tab">Application form</span><h3>Skip the typing. Keep the final say.</h3><p>Open the company's form and click the extension. Your details go in, and each question is marked green (filled), yellow (check it) or red (needs you). You attach your tailored resume and press apply yourself.</p>
-      <div class="chips"><span class="chip">Name, email, links filled</span><span class="chip bad">Notice period: needs you</span></div></div>
+    <div class="mod"><span class="tab">Autofill</span><h3>Fill the whole application form in one click.</h3><p>For a job you have saved, one click on its application form fills your details and drafts the open questions. The side panel shows only what needs you: sensitive questions, assumed answers to check, and the resume to attach. You press apply yourself.</p>
+      <div class="chips"><span class="chip">Name, email, links filled</span><span class="chip bad">Gender: needs you</span></div></div>
     <div class="mod"><span class="tab">Interview prep</span><h3>Practise the questions they are likely to ask.</h3><p>Likely questions with answers drafted from your own resume, so you can talk about what you have really done. These are predictions, not a promise of what you will be asked.</p>
       <div class="q"><div>Tell me about yourself.<small>Answer drafted from your resume</small></div><div>Walk me through your biggest win.<small>Answer drafted from your resume</small></div></div></div>
     <div class="mod"><span class="tab">Tracker</span><h3>Every application in one place.</h3><p>Move each job through Saved, Applied, Screening call, Interview and Offer. Notes and the tailored resume stay with the job.</p>
