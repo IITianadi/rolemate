@@ -196,7 +196,7 @@ try {
       assert.equal(v.gender, '', 'sensitive questions are not drafted'); assert.deepEqual([v.files, v.clicked], [0, false]);
       assert.ok(seen.some((q) => /Why do you want/.test(q)) && !seen.some((q) => /gender|disabilit|veteran|race|privacy policy|Resume/i.test(q)), seen.join(' | '));
       const t = await text(pn);
-      assert.match(t, /Check these/); assert.match(t, /Assumed from your resume and profile/);
+      assert.match(t, /Check these/); assert.match(t, /Assumed from your resume and profile/); assert.doesNotMatch(t, /\bfalse\b/, 'no stray false printed for an assumed answer');
       await shot(pn, 'panel-3-ai-drafts');
       await pn.locator('.fld', { hasText: 'Why do you want' }).locator('button:has-text("Looks right")').click();
       await pn.waitForSelector('text=Filled and saved');

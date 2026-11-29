@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Product Manager | Hyderabad</title></head><body>
+<h1>Profile Information</h1>
+<form id="f" onsubmit="window.__submitted=true;return false">
+<label for="fn">* First Name</label><input id="fn" name="fn">
+<label for="em">* Primary Email ID</label><input id="em" name="em" type="email">
+<label for="ph">* Primary Phone Number</label><input id="ph" name="ph" type="tel">
+<label for="exp">* Experience Category</label>
+<select id="exp"><option value="">No Selection</option><option value="a">0-2 years</option><option value="b">2 - 5 years</option><option value="c">5+ years</option></select>
+<label for="rem">* Fixed Remuneration per Annum</label>
+<select id="rem"><option value="">No Selection</option><option value="n">Negotiable</option><option value="f">Fixed</option></select>
+<label for="ctc">* Notice Period in Days</label><input id="ctc" name="ctc" type="number">
+<label id="dl">* Department</label>
+<div id="dept" role="combobox" aria-labelledby="dl" aria-haspopup="listbox" tabindex="0" style="border:1px solid #000;width:200px;padding:6px">No Selection</div>
+<ul id="pop" role="listbox" style="display:none"><li role="option" data-v="Engineering">Engineering</li><li role="option" data-v="Product">Product</li></ul>
+<button type="submit" id="submit">Submit application</button>
+</form>
+<script>
+document.getElementById('dept').addEventListener('click', () => { document.getElementById('pop').style.display = 'block'; });
+document.querySelectorAll('#pop li').forEach((li) => li.addEventListener('click', () => { document.getElementById('dept').textContent = li.dataset.v; document.getElementById('pop').style.display = 'none'; window.__dept = li.dataset.v; }));
+</script></body></html>

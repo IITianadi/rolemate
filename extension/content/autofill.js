@@ -8,7 +8,7 @@
 // Page text goes to the side panel only; nothing is sent anywhere from here.
 (() => {
   'use strict';
-  if (window.__rolemateAF?.version === 2) return;
+  if (window.__rolemateAF?.version === 3) return;
   const els = new Map(); // field id -> element(s). Ids are per page load.
   let seq = 0;
 
@@ -35,6 +35,7 @@
   ];
   const adapter = () => ADAPTERS.find((a) => a.host.test(location.hostname)) || null;
 
+  const PLACEHOLDER = /^(select|choose|--|no selection|none selected|please select|pick one)\b/i;
   const SKIP_TYPE = new Set(['hidden', 'submit', 'button', 'image', 'reset', 'password', 'search', 'range', 'color']);
   const HONEYPOT = /honeypot|bot-?field|ohnohoney|trap|do-?not-?fill|nope/i;
 
@@ -113,7 +114,7 @@
       if (type === 'file') { add({ label, kind: 'file', options: [], required: isRequired(e, label, entry), hasValue: !!e.files?.length }, [e]); continue; }
       if (NEVER.test(`${label} ${e.getAttribute('autocomplete') || ''} ${e.name}`)) continue;
       let kind = 'text'; let options = []; const f = {};
-      if (e.tagName === 'SELECT') { if (e.multiple) continue; kind = 'select'; options = [...e.options].map((o) => stripLabel(o.text)).filter((o) => o && !/^(select|choose|--)/i.test(o)); }
+      if (e.tagName === 'SELECT') { if (e.multiple) continue; kind = 'select'; options = [...e.options].map((o) => stripLabel(o.text)).filter((o) => o && !PLACEHOLDER.test(o)); }
       else if (e.tagName === 'TEXTAREA') { kind = 'textarea'; }
       else if (e.getAttribute('role') === 'combobox' || e.getAttribute('aria-autocomplete') || e.getAttribute('aria-haspopup') === 'listbox') kind = 'combobox';
       else kind = ({ email: 'email', tel: 'tel', url: 'url', number: 'number', date: 'unsupported', 'datetime-local': 'unsupported', month: 'unsupported', time: 'unsupported', week: 'unsupported' })[type] || 'text';
@@ -162,7 +163,34 @@
   const guard = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+
+  // A native <select>: the option whose text (or value) is the answer, else the one that contains it. Verified after.
+  function fillSelect(sel, value) {
+    const want = norm(value);
+    const opts = [...sel.options].filter((o) => o.value !== '' || !PLACEHOLDER.test(o.text.trim()));
+    const o = opts.find((x) => norm(x.text) === want) || opts.find((x) => norm(x.value) === want)
+      || opts.find((x) => want.length >= 3 && (norm(x.text).startsWith(want) || want.startsWith(norm(x.text)) && norm(x.text).length >= 3));
+    if (!o) return false;
+    setNative(sel, o.value);
+    return sel.options[sel.selectedIndex] === o;
+  }
+
+  // A dropdown that is not a <select> (a styled button, a div with role=combobox): open it and click the matching option.
+  async function pickFromPopup(e, value) {
+    e.focus(); if (!click(e)) return false;
+    const want = norm(value);
+    for (let i = 0; i < 10; i++) {
+      await wait(150);
+      const items = [...document.querySelectorAll('[role=option], [role=listbox] li, [role=menu] [role=menuitem], ul[class*=dropdown] li, ul[class*=select] li, ul[class*=menu] li')].filter(vis);
+      const opt = items.find((o) => norm(txt(o)) === want) || items.find((o) => want.length >= 3 && norm(txt(o)).includes(want));
+      if (opt) { opt.click(); await wait(50); return true; }
+    }
+    document.body.click();
+    return false;
+  }
+
   async function fillCombobox(e, value) {
+    if (!/^(INPUT|TEXTAREA)$/.test(e.tagName)) return pickFromPopup(e, value);
     e.focus(); click(e);
     setNative(e, value);
     for (let i = 0; i < 10; i++) {
@@ -188,8 +216,7 @@
         let ok = false;
         try {
           if (it.kind === 'select') {
-            const o = [...first.options].find((x) => norm(x.text) === norm(value));
-            if (o) { setNative(first, o.value); ok = true; }
+            ok = fillSelect(first, value);
           } else if (it.kind === 'radio' || it.kind === 'checkbox_group') {
             const pick = nodes.find((n) => norm(optionLabel(n)) === norm(value));
             if (pick) { if (!pick.checked) click(pick); ok = pick.checked; }
@@ -197,13 +224,14 @@
             const b = nodes.find((n) => norm(txt(n)) === norm(value)); if (b) ok = click(b);
           } else if (it.kind === 'checkbox') {
             if (!first.checked) click(first); ok = first.checked;
-          } else if (it.kind === 'combobox') {
+          } else if (it.kind === 'combobox' || !/^(INPUT|TEXTAREA|SELECT)$/.test(first.tagName)) {
             ok = await fillCombobox(first, value);
           } else if (it.kind === 'unsupported') {
             ok = false;
           } else {
             const max = first.maxLength > 0 ? first.maxLength : 100000;
-            setNative(first, value.slice(0, max)); ok = true;
+            setNative(first, value.slice(0, max));
+            ok = first.value !== '' || first.type === 'number' ? first.value.length > 0 : true; // a number field drops text it can't hold: say so
           }
         } catch { ok = false; }
         out.push({ id: it.id, ok, reason: ok ? '' : 'could not fill' });
@@ -245,5 +273,5 @@
   }).observe(document.body, { childList: true, subtree: true });
   last = [...document.querySelectorAll('input, textarea, select')].filter((e) => !SKIP_TYPE.has(e.type) && vis(e)).length;
 
-  window.__rolemateAF = { version: 2, detect, scan, fill, mark, unmark, focus: focusField };
+  window.__rolemateAF = { version: 3, detect, scan, fill, mark, unmark, focus: focusField };
 })();

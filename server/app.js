@@ -756,7 +756,7 @@ export function createApp({ dbPath = process.env.DB_PATH || 'data/tailorkit.db',
     const job = creditedJob(req.user, req.body.jobId);
     if (!db.prepare('SELECT 1 FROM job_forms WHERE job_id = ? AND form_key = ?').get(job.id, formKey(String(req.body?.page?.url || '')))) throw httpError(403, 'This form hasn’t been unlocked for this job. Open Fill the form on the job’s own application page.');
     const qs = (Array.isArray(req.body?.questions) ? req.body.questions : []).slice(0, 20)
-      .map((q, i) => ({ id: String(q?.id ?? i).slice(0, 40), label: String(q?.label || '').slice(0, 400), options: (Array.isArray(q?.options) ? q.options : []).slice(0, 40).map((o) => String(o).slice(0, 120)), maxLength: Math.min(Number(q?.maxLength) || 0, 4000) || 0 }))
+      .map((q, i) => ({ id: String(q?.id ?? i).slice(0, 40), label: String(q?.label || '').slice(0, 400), options: (Array.isArray(q?.options) ? q.options : []).slice(0, 40).map((o) => String(o).slice(0, 120)), maxLength: Math.min(Number(q?.maxLength) || 0, 4000) || 0, numeric: q?.numeric === true }))
       .filter((q) => q.label);
     if (!qs.length) return res.json({ drafts: [] });
     const used = db.prepare('SELECT drafts FROM job_autofill WHERE job_id = ?').get(job.id)?.drafts || 0;

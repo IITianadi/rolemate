@@ -150,6 +150,24 @@ await t('A page that is not an application form is not offered autofill', async 
   await page.close();
 });
 
+await t('Portal forms: styled dropdowns, placeholder options and number fields are filled, or reported honestly', async () => {
+  const page = await open('https://career44.example.com/portalcareer', 'apply-portal.html');
+  const plan = await scanPlan(page);
+  const exp = by(plan, /Experience Category/);
+  assert.ok(!exp.options.includes('No Selection'), 'the placeholder is not an answer: ' + exp.options);
+  assert.equal(by(plan, /Department/).kind, 'combobox');
+  const res = await run(page, (i) => window.__rolemateAF.fill(i), [
+    { id: exp.id, kind: exp.kind, value: '2-5 years' },
+    { id: by(plan, /Fixed Remuneration/).id, kind: 'select', value: 'Negotiable' },
+    { id: by(plan, /Department/).id, kind: 'combobox', value: 'Product' },
+    { id: by(plan, /Notice Period/).id, kind: 'number', value: 'Negotiable' },
+  ]);
+  assert.deepEqual(res.map((r) => r.ok), [true, true, true, false], JSON.stringify(res));
+  const v = await run(page, () => ({ exp: document.getElementById('exp').selectedOptions[0].text, rem: document.getElementById('rem').selectedOptions[0].text, dept: window.__dept, n: document.getElementById('ctc').value, submitted: !!window.__submitted }));
+  assert.deepEqual(v, { exp: '2 - 5 years', rem: 'Negotiable', dept: 'Product', n: '', submitted: false });
+  await page.close();
+});
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

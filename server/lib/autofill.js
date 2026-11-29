@@ -128,7 +128,7 @@ export async function draftAnswers({ questions, resume, profile, bank = [], job 
     'You fill in a job application for a candidate. Their resume and profile are the source of truth. The candidate reviews the form afterwards.',
     'Answer EVERY question, first time or not, in the first person, plain and specific, in the candidate\'s voice, with no filler. Never leave one blank.',
     'When the resume or profile does not state the answer, make the most reasonable assumption a candidate with this background would make: infer from their roles, seniority, skills, education, location and the job. Keep every answer consistent with the resume.',
-    'If a question lists options, answer with exactly one of the options (the closest one). Respect maxLength when given. Short questions get a word, a number or one or two sentences; open questions like "why do you want to work here" get at most four sentences, tailored to the job.',
+    'If a question lists options, answer with exactly one of the options (the closest one). Respect maxLength when given. When numbersOnly is true the field only accepts a number: answer with digits only (no words, units or symbols), estimating one if needed. Short questions get a word, a number or one or two sentences; open questions like "why do you want to work here" get at most four sentences, tailored to the job.',
     DATA_ONLY_RULE,
     'Return {"answers":[{"id":"<id>","answer":"<text>"}]} with one entry per question.',
   ].join('\n');
@@ -137,7 +137,7 @@ export async function draftAnswers({ questions, resume, profile, bank = [], job 
     fence('candidate_profile', JSON.stringify({ employment: profile?.employment, location: profile?.location, education: profile?.education, work_history: profile?.work_history, skills: profile?.skills })),
     approved && fence('approved_answers', approved),
     fence('job', `Title: ${job?.title || page.title || ''}\nCompany: ${job?.company || page.company || ''}\n${jd}`),
-    fence('questions', JSON.stringify(questions.map((q) => ({ id: q.id, question: q.label, options: q.options?.length ? q.options : undefined, maxLength: q.maxLength || undefined })))),
+    fence('questions', JSON.stringify(questions.map((q) => ({ id: q.id, question: q.label, options: q.options?.length ? q.options : undefined, maxLength: q.maxLength || undefined, numbersOnly: q.numeric || undefined })))),
   ].filter(Boolean).join('\n\n');
   const r = await askJSON(system, user, { maxTokens: 3000, effort: 'low' });
   const byId = new Map((Array.isArray(r?.answers) ? r.answers : []).map((a) => [String(a?.id), a?.answer]));
@@ -146,6 +146,7 @@ export async function draftAnswers({ questions, resume, profile, bank = [], job 
     if (typeof a !== 'string' && typeof a !== 'number') return { id: q.id, answer: null, reason: 'No answer came back for this one. Answer it yourself.' };
     a = String(a).trim().slice(0, q.maxLength || 1500);
     if (!a || /^null$/i.test(a)) return { id: q.id, answer: null, reason: 'No answer came back for this one. Answer it yourself.' };
+    if (q.numeric && !/^\d+(\.\d+)?$/.test(a.replace(/,/g, ''))) return { id: q.id, answer: null, reason: 'This field takes a number. Enter it yourself.' };
     if (q.options?.length) { const o = pickOption(a, q.options); if (!o) return { id: q.id, answer: null, reason: 'No option clearly matches. Choose one yourself.' }; a = o; }
     return { id: q.id, answer: a };
   });

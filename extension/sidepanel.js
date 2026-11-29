@@ -105,7 +105,7 @@ function fieldCard(p) {
   const q = el('div', { class: 'q' }, el('button', { title: 'Show on the page', onclick: () => focusField(p) }, p.label), !p.required && p.status === 'red' && el('span', { class: 'opt' }, 'optional'), p.aiDraft && !done && el('span', { class: 'opt' }, 'assumed'));
   const card = el('div', { class: `fld ${status}` }, q);
   const reviewing = p.aiDraft && S.filled && !done && !p.failed; // the editor below shows the draft, so don't print it twice
-  if (done || p.status === 'green' || p.status === 'yellow') card.append(!reviewing && el('div', { class: 'v' }, p.value), el('div', { class: 'why' }, done ? p.doneNote || 'Filled.' : S.filled ? (p.failed ? 'Couldn’t fill this one. Do it on the page.' : p.reason) : `${STATE_WORD[p.status]}. ${p.reason}`));
+  if (done || p.status === 'green' || p.status === 'yellow') card.append(reviewing ? '' : el('div', { class: 'v' }, p.value), el('div', { class: 'why' }, done ? p.doneNote || 'Filled.' : S.filled ? (p.failed ? 'Couldn’t fill this one. Do it on the page.' : p.reason) : `${STATE_WORD[p.status]}. ${p.reason}`));
   else card.append(el('div', { class: 'why' }, p.reason));
   if (!done && !p.failed && p.status === 'red' && (p.canAsk || p.sensitive)) card.append(answerBox(p));
   if (!done && p.aiDraft && S.filled && !p.failed) card.append(answerBox(p, true));
@@ -167,7 +167,7 @@ async function draftMissing() {
   for (let i = 0; i < todo.length; i += 20) {
     const chunk = todo.slice(i, i + 20);
     try {
-      const r = await callApi('/api/autofill/draft', { method: 'POST', body: { jobId: S.job?.id, page: pagePayload(), questions: chunk.map((p) => ({ id: dkey(p), label: p.label, options: p.options, maxLength: p.maxLength })) } });
+      const r = await callApi('/api/autofill/draft', { method: 'POST', body: { jobId: S.job?.id, page: pagePayload(), questions: chunk.map((p) => ({ id: dkey(p), label: p.label, options: p.options, maxLength: p.maxLength, numeric: p.kind === 'number' || undefined })) } });
       for (const d of r.drafts || []) {
         const p = chunk.find((x) => dkey(x) === d.id); if (!p) continue;
         if (d.answer) Object.assign(p, { status: 'yellow', value: d.answer, source: 'AI draft', aiDraft: true, reason: 'Assumed from your resume and profile. Check it before you apply.' });
