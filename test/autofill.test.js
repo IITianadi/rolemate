@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createApp } from '../server/app.js';
 import { setClientForTests } from '../server/lib/ai.js';
 import { closeBrowser } from '../server/lib/render.js';
+import { formMatchesJob } from '../server/lib/autofill.js';
 
 const resumeTxt = readFileSync(new URL('../fixtures/sample-resume.txt', import.meta.url));
 const jdTxt = readFileSync(new URL('../fixtures/sample-jd.txt', import.meta.url), 'utf8');
@@ -199,4 +200,12 @@ test('question log stores labels only; export includes saved answers; account de
   assert.equal(del.status, 200);
   const db = server.listeners('request')[0].locals?.db;
   if (db) { assert.equal(db.prepare('SELECT COUNT(*) c FROM qa_bank').get().c, 0); assert.equal(db.prepare('SELECT COUNT(*) c FROM question_log').get().c, 0); }
+});
+
+test('formMatchesJob: a hosted career portal names the employer in the address, not the page', () => {
+  const job = { title: 'Deputy Manager | Product Manager | Hyderabad | Engineering as a Service/ Operate', company: 'Deloitte' };
+  const page = { url: 'https://career44.sapsf.com/portalcareer?company=deloittesh&correlation_Id=101334808', title: 'Deputy Manager | Product Manager | Hyderabad | Engineering as a Service/ Operate', heading: '' };
+  assert.equal(formMatchesJob(job, page, false), true);
+  assert.equal(formMatchesJob(job, { ...page, url: 'https://career44.sapsf.com/portalcareer?company=infosys&correlation_Id=1' }, false), false, 'another employer on the same portal');
+  assert.equal(formMatchesJob(job, { ...page, title: 'Senior Data Engineer | Pune' }, false), false, 'another role at the same employer');
 });

@@ -94,7 +94,8 @@ const wordsOf = (t) => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').
 export function formMatchesJob(job, page, sameUrl = false) {
   if (sameUrl) return true;
   let host = ''; let path = '';
-  try { const u = new URL(page.url); host = u.hostname; path = u.pathname; } catch { /* no usable address */ }
+  try { const u = new URL(page.url); host = u.hostname; path = `${u.pathname} ${[...u.searchParams].filter(([k]) => /^(company|companyid|company_id|org|employer|tenant)$/i.test(k)).map(([, v]) => v).join(' ')}`; } catch { /* no usable address */ }
+  // The address counts too: hosted career portals name the employer in it (for example ?company=deloittesh).
   const hay = [page.title, page.heading, page.site, host, path].map((x) => String(x || '').slice(0, 400)).join(' ');
   const set = new Set(wordsOf(hay));
   const joined = wordsOf(hay).join('');
