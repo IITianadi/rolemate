@@ -168,6 +168,19 @@ await t('Portal forms: styled dropdowns, placeholder options and number fields a
   await page.close();
 });
 
+await t('A later step of a multi-step form (no name, email or phone) is still recognised, and names the job it is for', async () => {
+  const page = await open('https://careers.globex.example/us/en/apply?jobSeqNo=ABC123', 'apply-step.html');
+  const d = await run(page, () => window.__rolemateAF.detect());
+  assert.equal(d.isForm, true, JSON.stringify(d));
+  assert.match(d.heading, /Manager, Products and Solutions - Stablecoin/);
+  await page.close();
+  const post = await browser.newPage();
+  await post.route('**/*', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Product Manager</h1><p>Responsibilities and requirements.</p><input placeholder="Search jobs"><input placeholder="Location"><a href="/apply">Apply now</a>' }));
+  await post.goto('https://careers.globex.example/jobs/1'); await post.addScriptTag({ content: script });
+  assert.equal((await run(post, () => window.__rolemateAF.detect())).isForm, false, 'a job posting with a search box is not a form');
+  await post.close();
+});
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

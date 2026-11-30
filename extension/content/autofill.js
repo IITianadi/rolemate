@@ -145,9 +145,17 @@
     const ctl = [...r.querySelectorAll('input, textarea, select')].filter((e) => vis(e) && !SKIP_TYPE.has(e.type) && !e.closest('[role=search], nav, header, footer'));
     const has = (re) => ctl.some((e) => re.test(`${e.name} ${e.id} ${e.type} ${e.getAttribute('autocomplete') || ''} ${e.getAttribute('aria-label') || ''} ${e.placeholder || ''} ${txt(e.closest('label'))}`));
     const file = [...r.querySelectorAll('input[type=file]')].some((e) => /resume|cv|pdf|doc/i.test(`${e.accept} ${e.name} ${e.id} ${txt(e.closest('label') || e.parentElement)}`));
+    const where = location.pathname + location.search + document.title;
     const signals = [has(/e-?mail/i), has(/first.?name|full.?name|\bname\b|given/i), has(/phone|mobile|tel/i), file, !!adapter(), /apply|application/i.test(location.pathname + document.title)].filter(Boolean).length;
+    // Later steps of a multi-step form (work experience, education, extra questions) have no name, email or phone. They are still
+    // the form when the address or page says "apply" and the page reads like an application step.
+    const body = (document.body?.innerText || '').slice(0, 6000);
+    const applying = (body.match(/\b(?:you are )?applying (?:for|to)\s*[-:–]?\s*([^\n]{4,200})/i) || [])[1] || '';
+    const urlHint = /apply|application|candidate/i.test(where);
+    const stepHint = /applying (for|to)|application (form|questions|step)|my (information|experience)|work experience|education|additional questions|self[- ]identif|voluntary disclosure|equal opportunity/i.test(body);
+    const isForm = ctl.length >= 3 && (signals >= 3 || (urlHint && ctl.length >= 4 && stepHint));
     const og = document.querySelector('meta[property="og:site_name"]')?.content || '';
-    return { isForm: ctl.length >= 3 && signals >= 3, fields: ctl.length, resumeUpload: file, pause: pause(), ats: adapter()?.name || '', host: location.hostname, title: document.title.slice(0, 200), heading: txt(document.querySelector('h1')).slice(0, 200), site: og.slice(0, 80), top: window === window.top };
+    return { isForm, fields: ctl.length, resumeUpload: file, pause: pause(), ats: adapter()?.name || '', host: location.hostname, title: document.title.slice(0, 200), heading: (applying.trim() || txt(document.querySelector('h1'))).slice(0, 200), applying: applying.trim().slice(0, 200), site: og.slice(0, 80), top: window === window.top };
   }
 
   // ---- filling. Values are set the way a user's typing would, so React/Vue forms notice them.

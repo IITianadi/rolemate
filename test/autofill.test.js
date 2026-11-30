@@ -209,3 +209,10 @@ test('formMatchesJob: a hosted career portal names the employer in the address, 
   assert.equal(formMatchesJob(job, { ...page, url: 'https://career44.sapsf.com/portalcareer?company=infosys&correlation_Id=1' }, false), false, 'another employer on the same portal');
   assert.equal(formMatchesJob(job, { ...page, title: 'Senior Data Engineer | Pune' }, false), false, 'another role at the same employer');
 });
+
+test('formMatchesJob: a later step of the form matches through the "applying for" line and the company site', () => {
+  const job = { title: 'Manager, Products and Solutions - Stablecoin & Web3 Solution', company: 'Mastercard' };
+  const page = { url: 'https://careers.mastercard.com/us/en/apply?jobSeqNo=MASRUSR289901EXTERNALENUS&utm_source=linkedin', title: 'Apply', heading: 'Manager, Products and Solutions - Stablecoin & Web3 Solution (R-289901)' };
+  assert.equal(formMatchesJob(job, page, false), true);
+  assert.equal(formMatchesJob(job, { ...page, heading: 'Senior Data Scientist (R-111)' }, false), false);
+});
